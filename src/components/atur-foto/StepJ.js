@@ -790,7 +790,7 @@ const StepJ = (props) => {
           onClick={() => fileInputRef.current.click()}
           disabled={uploading || compressing}
         >
-          {compressing ? "Processing..." : images.length > 0 ? "Ganti Foto" : "Upload Photos"}
+          {compressing ? "Processing..." : images.length > 0 ? "Upload Foto" : "Upload Foto"}
         </Button>
         <Button
           onClick={handleUploadClick}

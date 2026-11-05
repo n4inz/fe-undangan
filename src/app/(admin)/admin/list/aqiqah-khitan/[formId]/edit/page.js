@@ -22,6 +22,13 @@ import { toast } from "@/components/ui/use-toast";
 import { getBankList } from "@/lib/bank";
 import QuillHtmlEditor from "@/components/QuillHtmlEditor.client";
 import MusicCombobox from "@/components/admin/MusicComboBox";
+import AdditionalEventsModal from "@/components/AdditionalEventsModal";
+import {
+  MAX_ADDITIONAL_EVENTS,
+  createAdditionalEvent,
+  normalizeAdditionalEvents,
+  validateAdditionalEvents,
+} from "@/lib/additionalEvents";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 const MAX_STRING_LENGTH = 191;
@@ -176,6 +183,9 @@ export default function EditAqiqahKhitanPage({ params }) {
   const [submitting, setSubmitting] = useState(false);
   const [bankList, setBankList] = useState([]);
   const [bankListLoading, setBankListLoading] = useState(false);
+  const [isEventsModalOpen, setIsEventsModalOpen] = useState(false);
+
+  const additionalEvents = formData.additional_events || [];
 
   const detailPath = `/admin/list/aqiqah-khitan/${params.formId}`;
 
@@ -204,6 +214,7 @@ export default function EditAqiqahKhitanPage({ params }) {
           (first, second) => first.order - second.order
         );
         const nextForm = { ...(response.data?.form || {}) };
+        nextForm.additional_events = normalizeAdditionalEvents(nextForm.additional_events || []);
 
         nextFields.forEach((field) => {
           if (field.inputType === "rekening-list") {
@@ -263,6 +274,32 @@ export default function EditAqiqahKhitanPage({ params }) {
       rowIndex === index ? { ...row, [key]: value } : row
     );
     updateField(fieldName, rows);
+  };
+
+  const handleAddEvent = () => {
+    if (additionalEvents.length < MAX_ADDITIONAL_EVENTS) {
+      updateField("additional_events", [...additionalEvents, createAdditionalEvent()]);
+    }
+  };
+
+  const handleRemoveEvent = (index) => {
+    updateField("additional_events", additionalEvents.filter((_, rowIndex) => rowIndex !== index));
+  };
+
+  const handleEventChange = (index, field, value) => {
+    updateField("additional_events", additionalEvents.map((row, rowIndex) =>
+      rowIndex === index ? { ...row, [field]: value } : row
+    ));
+  };
+
+  const saveEventsDraft = () => {
+    const error = validateAdditionalEvents(additionalEvents);
+    if (error) {
+      setErrors((current) => ({ ...current, additional_events: error }));
+      return;
+    }
+    updateField("additional_events", normalizeAdditionalEvents(additionalEvents));
+    setIsEventsModalOpen(false);
   };
 
   const addRekening = (fieldName) => {
@@ -508,10 +545,13 @@ export default function EditAqiqahKhitanPage({ params }) {
     if (submitting) return;
 
     const nextErrors = validateForm(fields, formData);
+    const eventsError = validateAdditionalEvents(additionalEvents);
+    if (eventsError) nextErrors.additional_events = eventsError;
     setErrors(nextErrors);
     setSubmitError("");
 
     if (Object.keys(nextErrors).length > 0) {
+      if (eventsError) setIsEventsModalOpen(true);
       const firstInvalidField = fields.find(
         (field) => nextErrors[field.name]
       );
@@ -526,7 +566,10 @@ export default function EditAqiqahKhitanPage({ params }) {
     try {
       await axios.put(
         `${apiUrl}/admin/forms/aqiqah-khitan/${params.formId}`,
-        normalizePayload(fields, formData),
+        {
+          ...normalizePayload(fields, formData),
+          additional_events: normalizeAdditionalEvents(additionalEvents),
+        },
         { withCredentials: true }
       );
       router.push(`${detailPath}?success=true`);
@@ -547,12 +590,18 @@ export default function EditAqiqahKhitanPage({ params }) {
 
       if (serverErrors && typeof serverErrors === "object") {
         setErrors(serverErrors);
+        if (serverErrors.additional_events) setIsEventsModalOpen(true);
       } else {
         setSubmitError(
           error.response?.data?.error ||
             "Data form Aqiqah/Khitan gagal diperbarui."
         );
       }
+      toast({
+        title: "Gagal menyimpan perubahan",
+        description: serverErrors?.additional_events || error.response?.data?.error || "Periksa data lalu coba lagi.",
+        variant: "destructive",
+      });
       setSubmitting(false);
     }
   };
@@ -636,6 +685,51 @@ export default function EditAqiqahKhitanPage({ params }) {
                     );
                   })}
                 </div>
+
+                <div id="field-additional_events" className="rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/30 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <h4 className="font-bold text-blue-900">Acara Tambahan</h4>
+                      <p className="text-xs text-blue-700">Pengajian, syukuran, dan acara lainnya.</p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="border-blue-500 bg-white text-blue-600 shadow-sm hover:bg-blue-50"
+                      disabled={submitting}
+                      onClick={() => {
+                        if (additionalEvents.length === 0) handleAddEvent();
+                        setIsEventsModalOpen(true);
+                      }}
+                    >
+                      {additionalEvents.some((event) => event.nama.trim()) ? "Edit Acara" : "+ Atur Acara"}
+                    </Button>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {additionalEvents.map((event, index) => event.nama.trim() && (
+                      <span key={index} className="rounded-full bg-blue-100 px-2 py-1 text-[10px] font-medium text-blue-700">
+                        {event.nama}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-xs text-blue-700">Acara tambahan disimpan bersama tombol Simpan Perubahan.</p>
+                  {errors.additional_events ? <p role="alert" className="mt-2 text-sm text-red-600">{errors.additional_events}</p> : null}
+                </div>
+
+                <AdditionalEventsModal
+                  isOpen={isEventsModalOpen}
+                  onClose={setIsEventsModalOpen}
+                  weddingEvents={additionalEvents}
+                  handleAddEvent={handleAddEvent}
+                  handleRemoveEvent={handleRemoveEvent}
+                  handleEventChange={handleEventChange}
+                  startNumber={2}
+                  description="Tambahkan pengajian, syukuran, atau acara lainnya. Setelah selesai, klik Simpan Perubahan pada form untuk menyimpan data."
+                  titlePlaceholder="Contoh: Pengajian / Syukuran"
+                  placePlaceholder="Contoh: Kediaman Kami / Gedung Serbaguna"
+                  errorMessage={errors.additional_events}
+                  onSave={saveEventsDraft}
+                />
 
                 {submitError ? (
                   <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">

@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { BiX } from "react-icons/bi";
+import { MAX_ADDITIONAL_EVENTS } from '@/lib/additionalEvents';
 
 const AdditionalEventsModal = ({
     isOpen,
@@ -13,7 +14,13 @@ const AdditionalEventsModal = ({
     handleAddEvent,
     handleRemoveEvent,
     handleEventChange,
-    readOnly = false
+    readOnly = false,
+    startNumber = 3,
+    description = 'Gunakan fitur ini untuk menambah acara lain seperti Pengajian, Siraman, Unduh Mantu, dll.',
+    titlePlaceholder = 'Contoh: Pengajian / Siraman / Unduh Mantu',
+    placePlaceholder = 'Contoh: Rumah Mempelai Wanita / Gedung Serbaguna',
+    errorMessage = '',
+    onSave
 }) => {
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
@@ -24,13 +31,12 @@ const AdditionalEventsModal = ({
                 <div className="space-y-6 pt-4">
                     {!readOnly && (
                         <p className="text-sm text-gray-500 italic">
-                            Gunakan fitur ini untuk menambah acara lain seperti Pengajian, Siraman, Unduh Mantu, dll.
+                            {description}
                         </p>
                     )}
 
                     {/* mulai penomoran dari sini */}
                     {(() => {
-                        const startNumber = 3; // ubah angka ini jika mau mulai dari nomor lain
                         return weddingEvents.map((event, index) => {
                             const displayNumber = startNumber + index;
                             return (
@@ -46,6 +52,7 @@ const AdditionalEventsModal = ({
                                                 size="sm"
                                                 className="text-red-500 hover:text-red-700 hover:bg-red-50"
                                                 onClick={() => handleRemoveEvent(index)}
+                                                aria-label={`Hapus Acara ${displayNumber}`}
                                             >
                                                 <BiX className="h-6 w-6" />
                                             </Button>
@@ -56,7 +63,7 @@ const AdditionalEventsModal = ({
                                         <div>
                                             <Label className="text-xs font-semibold uppercase text-gray-500">Judul Acara {displayNumber}</Label>
                                             <Input
-                                                placeholder="Contoh: Pengajian / Siraman / Unduh Mantu"
+                                                placeholder={titlePlaceholder}
                                                 value={event.nama}
                                                 onChange={(e) => !readOnly && handleEventChange(index, 'nama', e.target.value)}
                                                 className="bg-white"
@@ -90,7 +97,7 @@ const AdditionalEventsModal = ({
                                         <div>
                                             <Label className="text-xs font-semibold uppercase text-gray-500">Tempat Acara</Label>
                                             <Input
-                                                placeholder="Contoh: Rumah Mempelai Wanita / Gedung Serbaguna"
+                                                placeholder={placePlaceholder}
                                                 value={event.tempat}
                                                 onChange={(e) => !readOnly && handleEventChange(index, 'tempat', e.target.value)}
                                                 className="bg-white"
@@ -114,7 +121,7 @@ const AdditionalEventsModal = ({
                                             <Label className="text-xs font-semibold uppercase text-gray-500">Link Maps</Label>
                                             <Input
                                                 placeholder="Masukkan link maps lokasi acara..."
-                                                value={event.linkMaps}
+                                                value={event.linkMaps ?? ''}
                                                 onChange={(e) => !readOnly && handleEventChange(index, 'linkMaps', e.target.value)}
                                                 className="bg-white"
                                                 disabled={readOnly}
@@ -128,21 +135,22 @@ const AdditionalEventsModal = ({
                     })()}
 
                     <div className="flex flex-col gap-3 pt-2">
-                        {weddingEvents.length < 4 && !readOnly && (
+                        {errorMessage && <p role="alert" className="text-sm text-red-600">{errorMessage}</p>}
+                        {weddingEvents.length < MAX_ADDITIONAL_EVENTS && !readOnly && (
                             <Button
                                 type="button"
                                 variant="outline"
                                 className="w-full border-blue-500 text-blue-600 hover:bg-blue-50 py-6 font-medium"
                                 onClick={handleAddEvent}
                             >
-                                + Tambah Baris Acara ({weddingEvents.length}/4)
+                                + Tambah Baris Acara ({weddingEvents.length}/{MAX_ADDITIONAL_EVENTS})
                             </Button>
                         )}
 
                         <Button
                             type="button"
                             className="w-full bg-blue-600 hover:bg-blue-700 py-6 text-lg font-bold shadow-lg shadow-blue-200"
-                            onClick={() => onClose(false)}
+                            onClick={() => !readOnly && onSave ? onSave() : onClose(false)}
                         >
                             {readOnly ? 'Tutup' : 'Simpan & Tutup'}
                         </Button>
