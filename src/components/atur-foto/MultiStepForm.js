@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import StepA from "./StepA";
 import StepB from "./StepB";
 import StepC from "./StepC";
@@ -24,6 +24,7 @@ const MultiStepForm = ({ onFormChange }) => {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [isSyari, setIsSyari] = useState(false);
+  const [loveStory, setLoveStory] = useState(null);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -31,14 +32,15 @@ const MultiStepForm = ({ onFormChange }) => {
     cover: null,
   });
 
-  const nextStep = () => {
-    if (step === 4) {
-      setStep(step + 2);
-    } else {
-      setStep(step + 1);
-    }
+  const nextStep = useCallback(() => {
+    // A delayed response or repeated click must only advance its original step.
+    setStep((currentStep) => {
+      if (currentStep !== step) return currentStep;
+      const next = step + (step === 4 ? 2 : 1);
+      return loveStory === false && next >= 7 && next <= 9 ? 10 : next;
+    });
     onFormChange();
-  };
+  }, [step, loveStory, onFormChange]);
 
   const prevStep = () => {
     setStep(step - 1);
@@ -58,21 +60,7 @@ const MultiStepForm = ({ onFormChange }) => {
 
       const { data } = response.data;
       if (data && data.totalWeddingPhoto === 1) {
-        setStep(5);
-      }
-    } catch (error) {
-      console.error("Error checking foto mempelai:", error);
-    }
-  };
-  const checkFotoLoveStory = async () => {
-    try {
-      const response = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_URL}/check-foto-mempelai/${params.formId}/${params.phoneNumber}`
-      );
-
-      const { data } = response.data;
-      if (data && data.loveStory == false) {
-        setStep(10);
+        setStep((currentStep) => currentStep === 3 ? 5 : currentStep);
       }
     } catch (error) {
       console.error("Error checking foto mempelai:", error);
@@ -85,6 +73,9 @@ const MultiStepForm = ({ onFormChange }) => {
       );
 
       const { data } = response.data;
+      if (typeof data?.loveStory === "boolean") {
+        setLoveStory(data.loveStory);
+      }
       if (data && data.isSyari == true && step === 12) {
         handleFinalStep();
       }
@@ -95,8 +86,11 @@ const MultiStepForm = ({ onFormChange }) => {
         setStep(3);
         setIsSyari(true);
       }
-      else if (data && data.isSyari != true && step >= 10) {
-        setStep(10);
+      else if (data?.loveStory === false) {
+        // A late theme response may skip stories, but must not rewind later steps.
+        setStep((currentStep) =>
+          currentStep >= 7 && currentStep <= 9 ? 10 : currentStep
+        );
       }
 
     } catch (error) {
@@ -113,7 +107,7 @@ const MultiStepForm = ({ onFormChange }) => {
     }
     if (step === 7) {
       checkIsSyari();
-      checkFotoLoveStory();
+      // Enabled themes still skip each empty story in StepG, StepH and StepI.
     }
     if (step === 10) {
       checkIsSyari();

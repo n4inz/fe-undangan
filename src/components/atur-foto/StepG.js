@@ -146,6 +146,8 @@ const StepG = ({ number, nextStep, formData, setFormData, onFormChange, partName
   };
 
   useEffect(() => {
+    let active = true;
+
     const fetchData = async () => {
       try {
         const response = await axios.get(
@@ -153,13 +155,15 @@ const StepG = ({ number, nextStep, formData, setFormData, onFormChange, partName
           { params: { partName } }
         );
 
-        const responseData = response.data;
-        const imagesData = responseData.data;
+        if (!active) return;
 
-        // Moved skip condition inside fetch
-        if (responseData?.form?.ceritaAwal == null) {
+        const responseData = response.data;
+        const imagesData = Array.isArray(responseData?.data) ? responseData.data : [];
+        const story = responseData?.form?.ceritaAwal;
+
+        // Missing metadata is unknown; only skip a story confirmed to be empty.
+        if (story === null || (typeof story === 'string' && story.trim() === '')) {
           nextStep();
-          console.log("Skipping step because ceritaAwal is null");
           return;
         }
 
@@ -185,6 +189,7 @@ const StepG = ({ number, nextStep, formData, setFormData, onFormChange, partName
           setUploading(false);
         }
       } catch (error) {
+        if (!active) return;
         console.error('Error fetching data:', error);
         setUploading(false);
       }
@@ -205,7 +210,10 @@ const StepG = ({ number, nextStep, formData, setFormData, onFormChange, partName
         console.warn('LocalStorage is not supported:', error);
       }
     }
-  }, [params.formId, params.phoneNumber, partName]);
+    return () => {
+      active = false;
+    };
+  }, [params.formId, params.phoneNumber, partName, nextStep, onFormChange]);
 
   const handleSelectImage = (assetData) => {
     setSelectedImage(assetData.imageUrl);
@@ -285,9 +293,9 @@ const StepG = ({ number, nextStep, formData, setFormData, onFormChange, partName
             </Button>
           </div>
 
-          <Button className="text-gray-700 hover:text-gray-900 text-sm w-full" onClick={nextStep} variant="outline" disabled={uploading} type="button">
+          {/* <Button className="text-gray-700 hover:text-gray-900 text-sm w-full" onClick={nextStep} variant="outline" disabled={uploading} type="button">
             Skip
-          </Button>
+          </Button> */}
         </div>
 
         {isEditing && selectedImage && (

@@ -1,5 +1,5 @@
 'use client'
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useCallback, useEffect, useState, useRef } from 'react'
 import LoadingOverlay from 'react-loading-overlay-ts'
 import MultiStepForm from '@/components/atur-foto/MultiStepForm'
 import { checkForm } from '@/utils/checkForm'
@@ -16,7 +16,7 @@ const AturFoto = ({ params }) => {
   const containerRef = useRef(null);
   const [loading, setLoading] = useState(true);
 
-  const checkHeight = () => {
+  const checkHeight = useCallback(() => {
     if (containerRef?.current) {
       setTimeout(() => {
         const containerHeight = containerRef.current?.scrollHeight || 0;
@@ -24,7 +24,7 @@ const AturFoto = ({ params }) => {
         setIsOverflow(containerHeight > viewportHeight);
       }, 100);
     }
-  };
+  }, []);
 
   useEffect(() => {
     setActive(false)
