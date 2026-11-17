@@ -272,7 +272,7 @@ async function orderPageHarness(type, page) {
   let cursor = 0;
   let savedPhone = null;
   const form = { id: 321, isPaid: 0, slug: 'https://invitation.example.test/event', namaAcara: 'Aqiqah', namaPanggilanAnak: 'Alya' };
-  const values = page === 'result' ? isAk ? [form, false, false] : [[], form, false, 321] : isAk ? [form, false] : [false, form];
+  const values = page === 'result' ? isAk ? [form, false, false] : [[], form, false, 321] : isAk ? [form, false, 'order-uuid', '', 0] : [false, form];
   const paymentMarker = function PaymentModal() {};
   const nav = new vm.SourceTextModule(await readFile(new URL('../src/lib/formNavigation.js', import.meta.url), 'utf8'), { context });
   const component = new vm.SourceTextModule(outputText, { context });
@@ -291,6 +291,9 @@ async function orderPageHarness(type, page) {
       brand: null, isReseller: false, adminPhone: savedPhone, loading: false, error: null,
     }) });
     if (name === '@/lib/formNavigation') return nav;
+    if (name === '@/lib/aqiqahKhitanThumbnail') return mock({ ensureAqiqahKhitanThumbnail() {
+      assert.fail('Rendering a verified page must not regenerate its thumbnail');
+    } });
     if (name.endsWith('/paymentModal') || name.endsWith('/PaymentModalAk')) return mock({ default: paymentMarker });
     if (name === 'next/link') return mock({ default: 'Link' });
     const names = ['default', 'Button', 'Toaster', 'checkForm', 'checkFormAk', 'BiEnvelope', 'BiPhone', 'BiArrowBack', 'BiEdit', 'BiMessageAltDetail', 'BiShare', 'BiUserCheck', 'BiPhotoAlbum', 'ArrowLeft', 'ExternalLink', 'Images', 'FilePenLine', 'Loader2', 'MessageCircle', 'Share2'];

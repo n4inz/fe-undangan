@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 
 const helperSource = await readFile(new URL('../src/lib/formNavigation.js', import.meta.url), 'utf8');
+const thumbnailSource = await readFile(new URL('../src/lib/aqiqahKhitanThumbnail.js', import.meta.url), 'utf8');
 const helper = new vm.SourceTextModule(helperSource, { context: vm.createContext({ URLSearchParams }) });
 await helper.link(() => assert.fail('Navigation helper should have no dependencies'));
 await helper.evaluate();
@@ -57,8 +58,9 @@ async function photoFormHarness(type) {
   const effects = [];
   let stateIndex = 0;
   const initialState = [isAk ? 7 : 12, false, false];
-  const context = vm.createContext({ URLSearchParams, process: { env: { NEXT_PUBLIC_API_URL: 'https://api.example.test' } }, console });
+  const context = vm.createContext({ URLSearchParams, AbortController, process: { env: { NEXT_PUBLIC_API_URL: 'https://api.example.test' } }, console });
   const helpers = new vm.SourceTextModule(helperSource, { context });
+  const thumbnails = new vm.SourceTextModule(thumbnailSource, { context });
   const mock = values => new vm.SyntheticModule(Object.keys(values), function () {
     for (const [name, value] of Object.entries(values)) this.setExport(name, value);
   }, { context });
@@ -77,8 +79,11 @@ async function photoFormHarness(type) {
       usePathname: () => pathname,
       useSearchParams: () => new URLSearchParams(query),
     });
-    if (specifier === 'axios') return mock({ default: { post: async () => ({ status: 200 }) } });
+    if (specifier === 'axios') return mock({ default: { post: async () => ({
+      status: 200, data: { data: { image: { id: 1, idForm: 1, fileImage: 'thumbnail.jpg' } } },
+    }) } });
     if (specifier === '@/lib/formNavigation') return helpers;
+    if (specifier === '@/lib/aqiqahKhitanThumbnail') return thumbnails;
     return mock({ default: 'Step', Toaster: 'Toaster', Button: 'Button', max: () => {} });
   });
   await component.evaluate();

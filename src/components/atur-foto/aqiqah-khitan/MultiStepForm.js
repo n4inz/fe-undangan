@@ -8,6 +8,7 @@ import StepF from "./StepF";
 import axios from "axios";
 import { useRouter, usePathname, useParams, useSearchParams } from "next/navigation";
 import { appendFormQuery } from "@/lib/formNavigation";
+import { ensureAqiqahKhitanThumbnail } from "@/lib/aqiqahKhitanThumbnail";
 import { Button } from "@/components/ui/button";
 
 const LAST_STEP = 6;
@@ -45,31 +46,44 @@ const MultiStepForm = ({ onFormChange }) => {
   };
 
   const finalStepTriggered = useRef(false); // track if it's been called
+  const thumbnailRequest = useRef(null);
+
+  useEffect(() => {
+    finalStepTriggered.current = false;
+    setLoading(false);
+    setFinalizationError("");
+
+    return () => {
+      thumbnailRequest.current?.abort();
+      thumbnailRequest.current = null;
+    };
+  }, [params.formId]);
 
   const handleFinalStep = useCallback(async () => {
     if (finalStepTriggered.current) return; // prevent multiple calls
     finalStepTriggered.current = true;
+    const controller = new AbortController();
+    thumbnailRequest.current = controller;
 
     setFinalizationError("");
     setLoading(true);
     try {
-      const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_URL}/generate-thumbnail-ak/${params.formId}`
-      );
-
-      if (response.status !== 200 && response.status !== 201) {
-        throw new Error(`API call failed with status: ${response.status}`);
-      }
+      await ensureAqiqahKhitanThumbnail(params.formId, { signal: controller.signal });
+      if (controller.signal.aborted || thumbnailRequest.current !== controller) return;
 
       router.push(appendFormQuery(`${pathname}/success`, searchParams));
     } catch (error) {
+      if (controller.signal.aborted || thumbnailRequest.current !== controller) return;
       console.error("Error generating thumbnail:", error);
       finalStepTriggered.current = false;
       setLoading(false);
       setFinalizationError(
         error.response?.data?.message ||
+          error.message ||
           "Thumbnail gagal dibuat. Silakan coba lagi."
       );
+    } finally {
+      if (thumbnailRequest.current === controller) thumbnailRequest.current = null;
     }
   }, [params.formId, pathname, router, searchParams]);
 

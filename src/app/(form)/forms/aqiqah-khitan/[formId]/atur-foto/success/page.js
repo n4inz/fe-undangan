@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, Images } from "lucide-react";
+import { ArrowLeft, ExternalLink, Images, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { appendFormQuery } from "@/lib/formNavigation";
+import { ensureAqiqahKhitanThumbnail } from "@/lib/aqiqahKhitanThumbnail";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/toaster";
 import { checkFormAk } from "@/utils/checkForm";
@@ -18,28 +19,78 @@ export default function SuccessAk({ params }) {
   const searchParams = useSearchParams();
   const [form, setForm] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [readyFormId, setReadyFormId] = useState(null);
+  const [thumbnailError, setThumbnailError] = useState("");
+  const [retryAttempt, setRetryAttempt] = useState(0);
   const { brand, isReseller, adminPhone, loading: brandLoading, error: brandError } = useOrderBrand({
     type: "aqiqah-khitan",
     formId: params.formId,
   });
 
   useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    setLoading(true);
+    setThumbnailError("");
+    setReadyFormId(null);
+    setForm(null);
+
     const fetchForm = async () => {
-      const { data, error } = await checkFormAk(params.formId);
+      try {
+        const { data, error } = await checkFormAk(params.formId);
+        if (!active || controller.signal.aborted) return;
 
-      if (error || !data?.form) {
-        router.replace("/");
-        return;
+        if (error || !data?.form) {
+          router.replace("/");
+          return;
+        }
+
+        await ensureAqiqahKhitanThumbnail(params.formId, { signal: controller.signal });
+        if (!active || controller.signal.aborted) return;
+
+        setForm(data.form);
+        setReadyFormId(params.formId);
+        setLoading(false);
+      } catch (error) {
+        if (!active || controller.signal.aborted) return;
+        setThumbnailError(
+          error.response?.data?.message || error.message ||
+            "Thumbnail gagal dibuat. Silakan coba lagi."
+        );
+        setLoading(false);
       }
-
-      setForm(data.form);
-      setLoading(false);
     };
 
     fetchForm();
-  }, [params.formId, router]);
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [params.formId, router, retryAttempt]);
 
-  if (loading || !form) return null;
+  if (thumbnailError) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gray-100 p-6 text-center">
+        <p role="alert" className="text-red-600">{thumbnailError}</p>
+        <Button onClick={() => {
+          setLoading(true);
+          setThumbnailError("");
+          setRetryAttempt((attempt) => attempt + 1);
+        }}>
+          Coba Lagi
+        </Button>
+      </main>
+    );
+  }
+
+  if (loading || !form || readyFormId !== params.formId) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-gray-100 p-6 text-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+        <p>Menyiapkan thumbnail...</p>
+      </main>
+    );
+  }
 
   const invitationUrl =
     form.linkUndangan ||
