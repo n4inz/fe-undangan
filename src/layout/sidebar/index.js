@@ -13,7 +13,7 @@ import Cookies from "js-cookie";
 import { signOut } from "next-auth/react";
 import { getCompanyProfile } from "@/lib/company";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ChevronDown } from "lucide-react";
+import { BarChart3, ChevronDown } from "lucide-react";
 
 export default function Sidebar({ authenticated, className, mobileOpen, desktopCollapsed, onMobileClose }) {
     const router = useRouter();
@@ -164,6 +164,7 @@ export default function Sidebar({ authenticated, className, mobileOpen, desktopC
                             <MenuItem name="Staff" route="/admin/staff" icon={<BiUser />} />
                             <MenuItem name="Customer" route="/admin/customer" icon={<BiUserCircle />} />
                             <MenuItem name="Expending" route="/admin/expending" icon={<BiMoney />} />
+                            <MenuItem name="Analitik Pendapatan" route="/admin/analitik-pendapatan" icon={<BarChart3 size={20} />} />
                             <MenuItem name="Tema" route="/admin/tema" icon={<BiHeartSquare />} />
                             <MenuItem name="Asset" route="/admin/asset" icon={<BiImages />} />
                             <MenuItem name="Musik" route="/admin/music" icon={<BiSolidMusic />} />
