@@ -25,6 +25,8 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from "@/components/ui/alert-dialog"
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 
 // import { BiX } from "react-icons/bi";
@@ -1057,6 +1059,35 @@ const Detail = ({ params }) => {
               value={formData.datetimeResepsiText}
               className="mt-1 p-2 w-full border border-gray-300 rounded-lg"
             />
+          </div>
+
+          {/* SUBJUDUL UNDANGAN */}
+          <div className="mb-4">
+            <label className="block text-gray-700">Subjudul Undangan</label>
+            Ex: "The Wedding Of"
+            <Input
+              type="text"
+              name="subjudulUndangan"
+              value={formData.subjudulUndangan}
+              className="mt-1 p-2 w-full border border-gray-300 rounded-lg"
+            />
+          </div>
+
+          <div className="mb-4">
+            <label className="block text-gray-700">Tampilkan Menu Autoscroll ?</label>
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="isFloatingBar"
+                checked={
+                  formData.payment?.isFloatingBar ??
+                  formData.isFloatingBar ??
+                  false
+                }
+              />
+              <Label htmlFor="isFloatingBar" className="text-gray-700">
+                Ya
+              </Label>
+            </div>
           </div>
 
           <div className="mb-4">
