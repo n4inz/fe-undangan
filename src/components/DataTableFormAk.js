@@ -7,6 +7,7 @@ import DataTable from "react-data-table-component";
 import { DebounceInput } from "react-debounce-input";
 import {
   Banknote,
+  Clock,
   Copy,
   Eye,
   Link2,
@@ -21,6 +22,7 @@ import DialogCancelPaymentAk from "@/components/admin/DialogCancelPaymentAk";
 import DialogModalLinkUndanganAk from "@/components/admin/DialogModalLinkUndanganAk";
 import DialogModalPaymentAk from "@/components/admin/DialogModalPaymentAk";
 import DialogModalProofPaymentAk from "@/components/admin/DialogModalProofPaymentAk";
+import { DialogModalWaktuDemo } from "@/components/admin/DialogModalWaktuDemo";
 import StatusSelectAk from "@/components/admin/StatusSelectAk";
 import { Button } from "@/components/ui/button";
 import {
@@ -85,6 +87,7 @@ export default function DataTableFormAk() {
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [cancelPaymentModalOpen, setCancelPaymentModalOpen] = useState(false);
   const [linkModalOpen, setLinkModalOpen] = useState(false);
+  const [demoModalOpen, setDemoModalOpen] = useState(false);
   const [isBulkDeleteMode, setIsBulkDeleteMode] = useState(false);
   const [selectedRows, setSelectedRows] = useState([]);
   const [clearSelectedRows, setClearSelectedRows] = useState(false);
@@ -173,6 +176,11 @@ export default function DataTableFormAk() {
   const openLinkModal = useCallback((row) => {
     setSelectedRow(row);
     setLinkModalOpen(true);
+  }, []);
+
+  const openDemoModal = useCallback((row) => {
+    setSelectedRow(row);
+    setDemoModalOpen(true);
   }, []);
 
   const handlePaymentUpdated = useCallback(
@@ -344,6 +352,12 @@ export default function DataTableFormAk() {
                       ? "Ubah Nominal Pembayaran"
                       : "Lunas"}
                   </DropdownMenuItem>
+                  {row.isPaid === 0 && (
+                    <DropdownMenuItem onSelect={() => openDemoModal(row)}>
+                      <Clock className="mr-2 h-4 w-4" />
+                      Tambah Waktu Demo
+                    </DropdownMenuItem>
+                  )}
                   {row.isPaid === 1 ? (
                     <DropdownMenuItem
                       className="text-red-600 focus:text-red-600"
@@ -392,6 +406,7 @@ export default function DataTableFormAk() {
       handleStatusUpdated,
       isAdmin,
       openCancelPaymentModal,
+      openDemoModal,
       openLinkModal,
       openPaymentModal,
     ]
@@ -528,6 +543,13 @@ export default function DataTableFormAk() {
         onOpenChange={setLinkModalOpen}
         row={selectedRow}
         onDataUpdate={handleLinkUpdated}
+      />
+      <DialogModalWaktuDemo
+        open={demoModalOpen}
+        onOpenChange={setDemoModalOpen}
+        row={selectedRow}
+        isAqiqahKhitan
+        onDataUpdate={(message) => toast({ title: "Berhasil", description: message })}
       />
       <AlertDialog
         open={deleteDialogOpen}
